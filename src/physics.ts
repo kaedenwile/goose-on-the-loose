@@ -1,84 +1,42 @@
-import { GameMap } from "./map.ts";
+import type { GameMap } from "./map.ts";
 
 type XY = { x: number; y: number };
 
-export function doPhysics(
-  gameMap: GameMap,
-  dt: number,
-  characterPos: XY,
-  move: XY,
-): XY {
-  const tile = gameMap.tileAt(characterPos);
-
-  const newPos = {
-    x: characterPos.x + tile.speed * move.x * dt,
-    y: characterPos.y + tile.speed * move.y * dt,
-  }
-
-  const bounds = () => ({
-    left: newPos.x - 0.5,
-    right: newPos.x + 0.5,
-    top: newPos.y + 0.5,
-    bottom: newPos.y - 0.5,
-  });
-
-  // Check if crossed X tile boundary
-  if (Math.round(newPos.x) !== Math.round(characterPos.x) || (!!(bounds().left % 1) !== !!((characterPos.x - 0.5) % 1))) {
-
-    // if moved right
-    if (newPos.x > characterPos.x) {
-      // if hit barrier
-      if (gameMap.tileAt({ x: bounds().right, y: characterPos.y - 0.5 })?.barrier
-        || (((characterPos.y + 0.5) % 1) && gameMap.tileAt({ x: bounds().right, y: characterPos.y + 0.5 })?.barrier)) {
-        newPos.x = Math.ceil(characterPos.x) - 0.5;
-      }
-    }
-
-    // if moved left
-    else {
-      if (gameMap.tileAt({ x: bounds().left, y: characterPos.y - 0.5 })?.barrier
-        || (((characterPos.y + 0.5) % 1) && gameMap.tileAt({ x: bounds().left, y: characterPos.y + 0.5 })?.barrier)) {
-        newPos.x = Math.floor(characterPos.x) + 0.5;
-      }
+// Sweep the leading edge across every tile boundary, even after a long frame.
+// At a corner the ellipse gets narrower with distance from its center.
+function slide(map: GameMap, axis: "x" | "y", start: number, across: number,
+               delta: number, ellipse?: XY): number {
+  if (!delta) return start;
+  const other = axis === "x" ? "y" : "x";
+  const radius = ellipse?.[axis] ?? 0.5;
+  const halfWidth = ellipse?.[other] ?? 0.5;
+  const sign = Math.sign(delta);
+  let end = start + delta;
+  for (let i = Math.floor(across - halfWidth); i < Math.ceil(across + halfWidth); i++) {
+    const gap = Math.max(0, i - across, across - i - 1);
+    if (gap >= halfWidth - 1e-9) continue;
+    const reach = ellipse ? radius * Math.sqrt(1 - (gap / halfWidth) ** 2) : radius;
+    const first = Math.floor(start + sign * reach);
+    const last = Math.floor(end + sign * reach);
+    for (let j = first; sign * (last - j) >= 0; j += sign) {
+      const pos = axis === "x" ? { x: j, y: i } : { x: i, y: j };
+      if (!map.tileAt(pos).barrier) continue;
+      const limit = sign > 0 ? j - reach : j + 1 + reach;
+      end = sign > 0 ? Math.min(end, limit) : Math.max(end, limit);
+      break;
     }
   }
+  return end;
+}
 
-  // Check if crossed Y tile boundary
-  if (Math.floor(bounds().bottom) !== Math.floor(characterPos.y - 0.5) ||
-    (!!(bounds().bottom % 1) !== !!((characterPos.y - 0.5) % 1))) {
-
-    // if moved down
-    if (newPos.y > characterPos.y) {
-      // if hit barrier
-      if (gameMap.tileAt({ x: bounds().left, y: bounds().top })?.barrier
-        || ((bounds().right % 1) && gameMap.tileAt({ x: bounds().right, y: bounds().top })?.barrier)) {
-        newPos.y = Math.ceil(characterPos.y) - 0.5;
-      }
-    }
-    // if moved up
-    else {
-      if (gameMap.tileAt({ x: bounds().left, y: bounds().bottom })?.barrier
-        || ((bounds().right % 1) && gameMap.tileAt({ x: bounds().right, y: bounds().bottom })?.barrier)) {
-        newPos.y = Math.floor(characterPos.y) + 0.5;
-      }
-    }
+export function doPhysics(map: GameMap, dt: number, pos: XY, move: XY, ellipse?: XY): XY {
+  const distance = map.tileAt(pos).speed * dt;
+  // Keep diagonal movement close to its intended path on slower frames.
+  const steps = Math.max(1, Math.ceil(distance * Math.max(Math.abs(move.x), Math.abs(move.y)) / 0.15));
+  let { x, y } = pos;
+  for (let step = 0; step < steps; step++) {
+    x = slide(map, "x", x, y, distance * move.x / steps, ellipse);
+    y = slide(map, "y", y, x, distance * move.y / steps, ellipse);
   }
-
-  // round on boundaries
-  if ((newPos.x < characterPos.x) && (newPos.x - 0.5) % 1 < 0.01) {
-    newPos.x -= ((newPos.x - 0.5) % 1);
-  } else if ((newPos.x > characterPos.x) && (newPos.x - 0.5) % 1 > 0.99) {
-    newPos.x += 1 - ((newPos.x - 0.5) % 1);
-  }
-
-  if ((newPos.y < characterPos.y) && (newPos.y - 0.5) % 1 < 0.01) {
-    newPos.y -= ((newPos.y - 0.5) % 1);
-  } else if ((newPos.y > characterPos.y) && (newPos.y - 0.5) % 1 > 0.99) {
-    newPos.y += 1 - ((newPos.y - 0.5) % 1);
-  }
-
-
-
-  return newPos;
-
+  return { x, y };
 }

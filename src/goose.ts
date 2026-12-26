@@ -1,3 +1,4 @@
+import { frames } from "./park.ts";
 import { UNIT } from "./const.ts";
 
 export enum GooseDirection {
@@ -22,6 +23,7 @@ export const framesByState = {
 export const FPS = 75;
 
 export class Goose {
+  readonly footprint = { x: 0.30, y: 0.21 };
 
   state: GooseState = GooseState.Standing;
   stateStart: number = 0;
@@ -35,38 +37,33 @@ export class Goose {
     this.stateStart = timestamp;
   }
 
-  draw(ctx: CanvasRenderingContext2D, timestamp: DOMHighResTimeStamp, canvasSize: { width: number, height: number }) {
-    const frames = framesByState[this.state];
-    const currentFrame = frames[Math.floor(((timestamp - this.stateStart) / ( FPS))) % frames.length];
+  draw(ctx: CanvasRenderingContext2D, timestamp: number, swimming: boolean, atlas: HTMLImageElement) {
+    const poses = framesByState[this.state];
+    const pose = poses[Math.floor((timestamp - this.stateStart) / FPS) % poses.length];
+    const paddling = swimming && this.state === GooseState.Walking;
+    const beat = Math.floor(timestamp / (paddling ? 125 : 220)) % 8;
+    const bob = swimming ? [0, 0, 1, 2, 2, 1, 0, 0][beat] : 0;
+    // Keep the honk poses while afloat. Only the walking cycle has visible strides.
+    const frame = paddling ? 0 : pose;
+    const size = UNIT + 8;
+    const height = swimming ? 44 + bob : size;
 
     ctx.save();
+    ctx.translate(Math.round(ctx.canvas.width / 2), Math.round(ctx.canvas.height / 2));
+    if (this.facing === GooseDirection.Right) ctx.scale(-1, 1);
+    ctx.drawImage(document.getElementById("goose") as HTMLImageElement,
+      128 * (frame % 2), 128 * Math.floor(frame / 2), 128, height * 128 / size,
+      -size / 2, swimming ? 9 - height : 16 - size * 7 / 8, size, height);
 
-    let flipX = false;
-
-
-    if (this.facing === GooseDirection.Right) {
-      ctx.scale(-1, 1);
-      flipX = true
+    if (swimming) {
+      const ripple = paddling ? strokes[beat] : ripples[beat % 4];
+      const [u, v, w, h] = ripple;
+      ctx.drawImage(atlas, u, v, w, h, -42, 0, 84, 24);
     }
-
-    ctx.drawImage(document.getElementById("goose")! as HTMLImageElement,
-      // source x
-      128 * (currentFrame % 2),
-      // source y
-      128 * Math.floor(currentFrame / 2),
-      // source width,height
-      128, 128,
-      // destination x
-      (flipX ? -1 : 1) * ((canvasSize.width - UNIT) / 2 - 12),
-      // destination y
-      (canvasSize.height - UNIT) / 2 - 12,
-      // destination width
-      (flipX ? -1 : 1) * (UNIT + 24),
-      // destination height
-      UNIT + 24
-    );
-
     ctx.restore();
   }
-
 }
+
+const strokes = [frames.stroke0, frames.stroke1, frames.stroke2, frames.stroke3,
+  frames.stroke4, frames.stroke5, frames.stroke6, frames.stroke7];
+const ripples = [frames.ripple0, frames.ripple1, frames.ripple2, frames.ripple3];

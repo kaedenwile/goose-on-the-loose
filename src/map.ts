@@ -1,122 +1,52 @@
+import type { frames } from "./park.ts";
+
 const SPEED = 3;
+type Terrain = "grass" | "stone" | "water" | "deep" | "night";
 
 export interface Tile {
-
+  terrain: Terrain;
   speed: number;
   barrier: boolean;
-
-  draw(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number): void;
-
+  prop?: keyof typeof frames;
 }
 
-class EasterEggTile implements Tile {
-
-  speed = SPEED * 2;
-  barrier = false;
-
-  draw(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(x, y, width, height);
-  }
-
-}
-
-class VoidTile implements Tile {
-
-  speed = SPEED;
-  barrier = true;
-
-  draw(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(x, y, width, height);
-  }
-
-}
-
-class GrassTile implements Tile {
-
-  speed = SPEED;
-  barrier = false;
-
-  draw(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {
-    ctx.fillStyle = "#00FF66";
-    ctx.fillRect(x, y, width, height);
-  }
-
-}
-
-class WaterTile implements Tile {
-
-  speed = SPEED / 2;
-  barrier = false;
-
-  draw(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {
-    ctx.fillStyle = "#0066FF";
-    ctx.fillRect(x, y, width, height);
-  }
-
-}
-
-
-class DeepWaterTile implements Tile {
-
-  speed = SPEED / 2;
-  barrier = true;
-
-  draw(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {
-    ctx.fillStyle = "#0033AA";
-    ctx.fillRect(x, y, width, height);
-  }
-
-}
-
-class StoneTile implements Tile {
-
-  speed = SPEED;
-  barrier = true;
-
-  draw(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {
-    ctx.fillStyle = "#666666";
-    ctx.fillRect(x, y, width, height);
-  }
-
-}
+const GRASS: Tile = { terrain: "grass", speed: SPEED, barrier: false };
+const VOID: Tile = { terrain: "night", speed: SPEED, barrier: true };
+const WATER: Tile = { terrain: "water", speed: SPEED / 2, barrier: false };
 
 export class DoorTile implements Tile {
-
+  terrain = "grass" as const;
   speed = SPEED;
   barrier = false;
-  doorId: string;
+  prop = "gate" as const;
 
-  constructor(doorId: string) {
-    this.doorId = doorId;
-  }
-
-  draw(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {
-    ctx.fillStyle = "#FF7788";
-    ctx.fillRect(x, y, width, height);
-  }
-
+  constructor(public doorId: string) {}
 }
-
-
-const VOID = new VoidTile();
-const EGG = new EasterEggTile();
-const GRASS = new GrassTile();
-const WATER = new WaterTile();
-const DEEP = new DeepWaterTile();
-const STONE = new StoneTile();
 
 const charMap: Record<string, Tile> = {
   "*": GRASS,
   "$": GRASS,
-  "G": GRASS,
-  "W": WATER,
-  "D": DEEP,
-  "S": STONE,
+  G: GRASS,
+  W: WATER,
+  D: { ...WATER, terrain: "deep", barrier: true },
+  S: { ...VOID, terrain: "stone" },
   " ": VOID,
-  "`": EGG,
-} as const;
+  "`": { ...VOID, barrier: false, speed: SPEED * 2 },
+  T: { ...GRASS, barrier: true, prop: "oak" },
+  A: { ...GRASS, barrier: true, prop: "maple" },
+  B: { ...GRASS, barrier: true, prop: "bench" },
+  L: { ...GRASS, barrier: true, prop: "lantern" },
+  H: { ...GRASS, barrier: true, prop: "bush" },
+  R: { ...GRASS, barrier: true, prop: "berries" },
+  ">": { ...GRASS, barrier: true, prop: "sign" },
+  f: { ...GRASS, prop: "daisies" },
+  p: { ...GRASS, prop: "poppies" },
+  v: { ...GRASS, prop: "lupine" },
+  m: { ...GRASS, prop: "mushrooms" },
+  r: { ...WATER, prop: "reeds" },
+  o: { ...WATER, prop: "bloom" },
+  l: { ...WATER, prop: "lily" },
+};
 
 export class GameMap {
 

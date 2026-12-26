@@ -1,3 +1,4 @@
+import { atlas, atlasReady, drawGround } from "./scenery.ts";
 import './style.css'
 import { DoorTile, GameMap } from "./map.ts";
 
@@ -6,13 +7,7 @@ import { Dude } from "./dude.ts";
 import { UNIT } from "./const.ts";
 import { doPhysics } from "./physics.ts";
 
-const Maps = Object.fromEntries(await Promise.all([
-  "MAP1_1",
-  "MAP1_2",
-  "MAP1_3",
-  "MAP2",
-].map(async (map) => [map, new GameMap(await (await fetch(`/levels/${map}.txt`)).text())])));
-
+let maps: Record<string, GameMap>;
 let keys: Record<string, boolean> = {};
 let pressed: Record<string, boolean> = {};
 window.addEventListener("keydown", (ev) => {
@@ -24,15 +19,14 @@ window.addEventListener("keyup", (ev) => {
 })
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
-// let gameMap: GameMap = Maps.MAP2;
-let gameMap: GameMap = Maps.MAP1_1;
-let characterPos = { x: gameMap.start.x + 0.5, y: gameMap.start.y + 0.5 };
+let gameMap: GameMap;
+let characterPos: { x: number, y: number };
 const goose = new Goose();
-let  dudes = gameMap.dudeSpawns.map(pos => new Dude(Math.floor(Math.random() * 2) as 0 | 1, pos))
+let dudes: Dude[];
 
 let lastTimestamp: DOMHighResTimeStamp = 0;
 function gameLoop(timestamp: DOMHighResTimeStamp) {
-  if (!timestamp) {
+  if (!lastTimestamp) {
     lastTimestamp = timestamp;
   }
 
@@ -108,7 +102,7 @@ function handleInput(timestamp: DOMHighResTimeStamp) {
 
 function physics(dt: number, move: { x: number, y: number }) {
   const tile = gameMap.tileAt(characterPos);
-  const newPos = doPhysics(gameMap, dt, characterPos, move);
+  const newPos = doPhysics(gameMap, dt, characterPos, move, goose.footprint);
 
   characterPos.x = newPos.x;
   characterPos.y = newPos.y;
@@ -116,48 +110,53 @@ function physics(dt: number, move: { x: number, y: number }) {
   // Try and go through doors
   if (tile instanceof DoorTile) {
     const { mapId, at: {x, y} } = gameMap.doorPaths[tile.doorId]
-    gameMap = Maps[mapId];
-    characterPos = { x: x + 0.5, y: y + 0.5 };
-    dudes = gameMap.dudeSpawns.map(pos => new Dude(Math.floor(Math.random() * 2) as 0 | 1, pos))
+    enterMap(maps[mapId], x, y);
   }
 }
+
+const ctx = canvas.getContext("2d")!;
 
 function draw(timestamp: DOMHighResTimeStamp) {
-  const ctx = canvas.getContext("2d")!;
-
-  // FILL BG
-  ctx.fillStyle = "#000000";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
   const offset = {
-    x: (canvas.width - UNIT) / 2 - (characterPos.x - 0.5) * UNIT,
-    y: (canvas.height - UNIT) / 2 - (characterPos.y - 0.5) * UNIT,
+    x: Math.round(canvas.width / 2 - characterPos.x * UNIT),
+    y: Math.round(canvas.height / 2 - characterPos.y * UNIT),
+  };
+
+  const { layers, shadow } = drawGround(ctx, gameMap, offset, timestamp, characterPos);
+  for (const dude of dudes) {
+    shadow(offset.x + dude.position.x * UNIT, offset.y + dude.position.y * UNIT, UNIT);
+    layers.push({ y: dude.position.y + 0.5, draw: () => dude.draw(ctx, offset) });
   }
-
-  // DRAW MAP
-  for (let r = 0; r < gameMap.tiles.length; r++) {
-    for (let c = 0; c < gameMap.tiles[r].length; c++) {
-      gameMap.tiles[r][c].draw(ctx,
-        Math.round(offset.x + c * UNIT),
-        Math.round(offset.y + r * UNIT),
-        UNIT, UNIT);
-    }
-  }
-
-  // DRAW DUDES THAT ARE BEHIND
-  dudes
-    .filter(dude => dude.position.y + 0.5 < characterPos.y)
-    .forEach(dude => dude.draw(ctx, offset));
-
-  // DRAW CHARACTER
-  goose.draw(ctx, timestamp, canvas);
-
-  // DRAW DUDES THAT ARE IN FRONT
-  dudes
-    .filter(dude => dude.position.y + 0.5 >= characterPos.y)
-    .forEach(dude => dude.draw(ctx, offset));
+  const swimming = gameMap.tileAt(characterPos).terrain === "water";
+  if (!swimming) shadow((canvas.width - UNIT) / 2, canvas.height / 2 - UNIT * 0.72, UNIT * 0.72);
+  layers.push({ y: characterPos.y, draw: () => goose.draw(ctx, timestamp, swimming, atlas) });
+  layers.sort((a, b) => a.y - b.y).forEach(layer => layer.draw());
 }
 
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
-requestAnimationFrame(gameLoop);
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  ctx.imageSmoothingEnabled = false;
+}
+window.addEventListener("resize", resize);
+resize();
+
+function enterMap(map: GameMap, x = map.start.x, y = map.start.y) {
+  gameMap = map;
+  characterPos = { x: x + 0.5, y: y + 0.5 };
+  dudes = gameMap.dudeSpawns.map(pos => new Dude(Math.floor(Math.random() * 2) as 0 | 1, { ...pos }));
+}
+
+async function start() {
+  maps = Object.fromEntries(await Promise.all([
+    "MAP1_1",
+    "MAP1_2",
+    "MAP1_3",
+    "MAP2",
+  ].map(async (map) => [map, new GameMap(await (await fetch(`/levels/${map}.txt`)).text())])));
+  await atlasReady;
+  enterMap(maps.MAP1_1);
+  requestAnimationFrame(gameLoop);
+}
+
+start();
