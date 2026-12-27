@@ -5,6 +5,8 @@ import { GameMap } from "./map.ts";
 export class Dude {
 
   dudeType: number;
+  private stride = 0;
+  private moving = false;
   position: {x: number, y: number};
   action?: {
     fleeing: boolean;
@@ -21,7 +23,7 @@ export class Dude {
   flee(goosePosition: {x: number, y: number}) {
     this.action = {
       fleeing: true,
-      direction: Math.atan2(this.position.y - goosePosition.y, this.position.x - goosePosition.x),
+      direction: Math.atan2(this.position.y + 0.5 - goosePosition.y, this.position.x + 0.5 - goosePosition.x),
       speed: 2,
       cooldown: 2,
     }
@@ -46,13 +48,24 @@ export class Dude {
       x: this.action.speed * Math.cos(this.action.direction),
       y: this.action.speed * Math.sin(this.action.direction),
     })
+    const distance = Math.hypot(newPos.x - this.position.x - 0.5, newPos.y - this.position.y - 0.5);
+    this.stride += distance;
+    this.moving = distance > 0.0001;
     this.position.x = newPos.x - 0.5;
     this.position.y = newPos.y - 0.5;
   }
 
   draw(ctx: CanvasRenderingContext2D, offset: {x: number, y: number}) {
-    // ctx.fillStyle = "#FF7788";
-    // ctx.fillRect(offset.x + this.position.x * UNIT, offset.y + this.position.y * UNIT, UNIT, UNIT);
+    const run = this.action?.fleeing;
+    const step = this.moving ? Math.sin(this.stride * 8) : 0;
+    const bounce = Math.round(Math.abs(step) * (run ? 7 : 3));
+    const dx = Math.round(offset.x + (this.position.x + 0.5) * UNIT);
+    const dy = Math.round(offset.y + (this.position.y + 1) * UNIT + 4);
+    const startle = run ? Math.max(0, this.action!.cooldown - 1.7) : 0;
+    ctx.save();
+    ctx.translate(dx, dy - Math.round(18 * Math.sin(startle * Math.PI / 0.3)));
+    if (Math.cos(this.action?.direction ?? 0) < 0) ctx.scale(-1, 1);
+    if (run) ctx.rotate(0.12 + step * 0.04);
 
     if (this.action?.fleeing) {
       ctx.drawImage(document.getElementById("egads")! as HTMLImageElement,
@@ -60,23 +73,23 @@ export class Dude {
         0,
         64,
         64,
-        offset.x + this.position.x * UNIT + 6,
-        offset.y + (this.position.y - 2) * UNIT + 4,
+        -UNIT / 2,
+        -3 * UNIT - bounce,
         UNIT,
         UNIT,
       );
     }
 
-    ctx.drawImage(document.getElementById("dude")! as HTMLImageElement,
-      0,
-      256 * this.dudeType,
-      256,
-      256,
-      offset.x + (this.position.x - 0.5) * UNIT,
-      offset.y + (this.position.y - 1) * UNIT + 4,
-      2 * UNIT,
-      2 * UNIT,
-    );
+    const image = document.getElementById("dude") as HTMLImageElement;
+    const top = this.dudeType * 256;
+    // Split the source at the trouser seam so each foot can lift independently.
+    ctx.drawImage(image, 0, top, 256, 192, -UNIT, -2 * UNIT - bounce, 2 * UNIT, 96);
+    for (const side of [-1, 1]) {
+      const lift = Math.round(Math.max(0, side * step) * (run ? 10 : 5));
+      const swing = Math.round(side * step * (run ? 9 : 4));
+      ctx.drawImage(image, side < 0 ? 0 : 128, top + 192, 128, 64,
+        (side < 0 ? -UNIT : 0) + swing, -32 - bounce, UNIT, 32 + bounce - lift);
+    }
+    ctx.restore();
   }
-
 }

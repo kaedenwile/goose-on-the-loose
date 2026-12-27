@@ -1,3 +1,7 @@
+import { headwaters } from './headwaters.mjs'
+import { regionArt } from './regions.mjs'
+import { wildlife } from './wildlife.mjs'
+import { combatSprites } from './combat.mjs'
 import './edges.mjs'
 import './swim.mjs'
 import { sprite, save } from './atlas.mjs'
@@ -238,4 +242,8 @@ sprite('forest', 64, 64, (rect) => {
     }
   }
 })
+combatSprites()
+regionArt()
+wildlife()
+headwaters()
 save()

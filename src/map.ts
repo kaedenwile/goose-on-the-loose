@@ -1,3 +1,4 @@
+import { regions } from "./world.ts";
 import type { frames } from "./park.ts";
 
 const SPEED = 3;
@@ -7,6 +8,7 @@ export interface Tile {
   terrain: Terrain;
   speed: number;
   barrier: boolean;
+  surface?: string;
   prop?: keyof typeof frames;
 }
 
@@ -48,7 +50,27 @@ const charMap: Record<string, Tile> = {
   l: { ...WATER, prop: "lily" },
 };
 
+export type Point = { x: number, y: number };
+export const creatures = {
+  x: "fox", b: "boar", h: "adder", Z: "boss",
+  q: "wolf", j: "mink", c: "crab", u: "tortoise", i: "heron", k: "hawk", n: "moth", z: "newt",
+} as const;
+export type Species = typeof creatures[keyof typeof creatures];
+const spawns: Record<string, Species> = creatures;
+
+const surfaces: Record<string, Tile> = {
+  "~": { ...GRASS, surface: "ice" },
+  ":": { ...GRASS, surface: "peat", speed: 1.9 },
+  "!": { ...GRASS, surface: "cinder" },
+  ".": { ...GRASS, surface: "paving", speed: 3.7 },
+  ";": { ...GRASS, surface: "litter", speed: 3.5 },
+  ",": { ...GRASS, surface: "shingle", speed: 3.65 },
+};
+
 export class GameMap {
+  station: Point = { x: 0, y: 0 };
+  enemies: { kind: Species, pos: Point }[] = [];
+  gates: Record<string, Point> = {};
 
   start: { x: number, y: number };
   tiles: Tile[][];
@@ -58,13 +80,21 @@ export class GameMap {
   }};
   dudeSpawns: {x: number, y: number}[] = [];
 
-  constructor(file: string) {
+  readonly region: string;
+
+  constructor(file: string, readonly id = "") {
+    this.region = regions[id] ?? "pond";
     this.start = { x: 1, y: 1 };
 
     const [map, paths] = file.split("===");
 
     this.tiles = map.split(/\r?\n/g).map(((row, rowIdx) => row.split("").map(((tile, colIdx) => {
+      if (tile === "&") {
+        this.station = { x: colIdx + 0.5, y: rowIdx + 0.5 };
+        return { ...GRASS, barrier: true };
+      }
       if (/\d/.test(tile)) {
+        this.gates[tile] = { x: colIdx + 0.5, y: rowIdx + 0.5 };
         return new DoorTile(tile);
       } else if (tile === "*") {
         this.start = { x: colIdx, y: rowIdx };
@@ -72,6 +102,11 @@ export class GameMap {
         this.dudeSpawns.push({x: colIdx, y: rowIdx});
       }
 
+      if (spawns[tile]) {
+        this.enemies.push({ kind: spawns[tile], pos: { x: colIdx + 0.5, y: rowIdx + 0.5 } });
+        return GRASS;
+      }
+      if (surfaces[tile]) return surfaces[tile];
       if (!charMap[tile]) {
         throw Error(`Unknown tile: ${tile}`);
       }
@@ -80,7 +115,7 @@ export class GameMap {
     }))));
 
     this.doorPaths = Object.fromEntries(
-      paths.split(/r?\n/g)
+      paths.split(/\r?\n/g)
         .map(line => line.replace(/\s/g, ""))
         .filter(a => a) // remove blank lines
         .map(line => {

@@ -2,8 +2,8 @@
 import { crc32, deflateSync } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
 
-const width = 512
-const pixels = Buffer.alloc(width * 512 * 4)
+const width = 1024
+const pixels = Buffer.alloc(width * 1024 * 4)
 const frames = {}
 let left = 0, top = 0, nextRow = 0
 
@@ -12,7 +12,7 @@ export function sprite(name, w, h, paint) {
     top = nextRow
     left = 0
   }
-  if (frames[name] || top + h > 512) throw Error('Invalid atlas placement: ' + name)
+  if (frames[name] || top + h > 1024) throw Error('Invalid atlas placement: ' + name)
   frames[name] = [left, top, w, h]
   function rect(x, y, dx, dy, color) {
     if (!/^[a-f0-9]{6}$/i.test(color)) throw Error('Bad color in ' + name)
@@ -33,6 +33,23 @@ export function sprite(name, w, h, paint) {
   paint(rect, stamp)
   left += w
   nextRow = Math.max(nextRow, top + h)
+}
+
+// Remap source pixels before packing. Transparent pixels keep their holes.
+export function remap(prefix, pattern, color) {
+  for (const [name, [x, y, w, h]] of Object.entries(frames)) {
+    if (!pattern.test(name)) continue
+    sprite(prefix + name, w, h, rect => {
+      for (let j = 0; j < h; j++) {
+        for (let i = 0; i < w; i++) {
+          const offset = ((y + j) * width + x + i) * 4
+          if (!pixels[offset + 3]) continue
+          const rgb = pixels.toString('hex', offset, offset + 3)
+          rect(i, j, 1, 1, color(rgb, name, i, j))
+        }
+      }
+    })
+  }
 }
 
 function word(n) {

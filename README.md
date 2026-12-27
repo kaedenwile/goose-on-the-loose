@@ -1,10 +1,36 @@
 # Goose on the Loose
 
-Run `yarn dev` and open the local URL. Move with WASD and hold Space to honk.
+## Low Water
+
+Run `yarn dev` and open the local URL. The Summit Boar has dammed the river.
+Get water back to the pond before the brood hatches. Defeat the boar at the
+Summit or clear all four spillway battles marked on the map.
+
+| Key | Action |
+| --- | --- |
+| Enter | Start or continue a run. Press N on the title screen for a fresh run. |
+| WASD or arrows | Move and aim |
+| Space | Wing strike. Hold to repeat. A nearby enemy sets the strike direction. |
+| Shift | Dash through attacks in the current or last movement direction. |
+| E | Honk to stun enemies, break a tortoise’s guard and reflect shots. |
+| Q | Fire a fan of feathers after six clears. |
+| M or Esc | Pause and view all 20 areas. Gold exits are open. Red exits are locked. |
+| R | Retry after defeat or start over after winning. |
+
+Clear two, four and six distinct areas to open the next stretches of river.
+Those milestones also unlock full swimming speed, damaging dashes and feather
+volleys respectively. Each clear restores up to two hearts. Every third clear
+adds one heart to your maximum. The browser saves your checkpoint on area
+changes and clears. Continue restores completed areas and starts you at the
+entrance to your last area.
+
+Watch for red attack marks. Silver and iron foxes chain lunges, adders fire
+wider volleys and boars scatter shots on impact. The Summit Boar changes
+attacks twice as its health falls. Dodge its charge and strike during recovery.
 
 ## Making park art
 
-Use Node 22.15+ and Yarn 4. Edit [assets/park.mjs](assets/park.mjs), then run
+Use Node 22.15+ and Yarn 4. Edit [park.mjs](assets/park.mjs) or its imported sprite modules, then run
 `yarn art` and refresh the game. The build also regenerates the art.
 
 - Draw a sprite with `sprite(name, width, height, (rect, stamp) => { ... })`.
@@ -40,3 +66,15 @@ coordinates after `===` intact. Door destinations are zero-based column, row.
 | `f` `p` `v` `m` | White, red and purple flowers, mushrooms |
 | `r` `o` `l` | Reeds, water blossom, lily pad |
 | Space, backtick | Solid woods, hidden passage |
+| `x` `h` `b` `Z` | Fox, adder, boar, Summit Boar |
+| `q` `j` `c` `u` | Wolf, mink, crab, tortoise |
+| `i` `k` `n` `z` | Heron, hawk, moth, newt |
+| `~` `:` `!` | Ice, peat, embers |
+| `.` `;` `,` | Paving, leaf litter, shingle |
+| `&` | Spillway structure |
+
+The north-to-south order in [world.ts](src/world.ts) sets the field map
+layout and access thresholds. Keep arrivals on open terrain next to the
+corresponding gate. [regions.mjs](assets/regions.mjs) draws the regional
+tiles and props. [combat.mjs](assets/combat.mjs) and [wildlife.mjs](assets/wildlife.mjs)
+draw the enemies, variants and combat icons.
