@@ -145,6 +145,8 @@ export class Encounter {
 }
 
 export type Controls = { move: Point; strike: boolean; honk: boolean; dodge: boolean; volley?: boolean };
+export const cooldowns = { pulse: 3.2, dodge: 0.82, quills: 2.4, cooldown: 0.34 };
+
 export class Combat {
   health = 6;
   maxHealth = 6;
@@ -248,7 +250,7 @@ export class Combat {
   }
 
   private honk(room: Encounter, player: Point) {
-    this.pulse = 3.2;
+    this.pulse = cooldowns.pulse;
     for (const foe of room.foes) {
       if (gap(player, foe.pos) > 3.1 || !clearLine(room.map, player, foe.pos) || foe.kind === "boss") continue;
       foe.begin("recover", foe.rank > 1 ? 0.85 : 1.3);
@@ -431,7 +433,7 @@ export class Combat {
     if (vector.x || vector.y) this.aim = Math.atan2(vector.y, vector.x);
     if (input.dodge && this.dodge <= 0) {
       this.dash = 0.2;
-      this.dodge = 0.82;
+      this.dodge = cooldowns.dodge;
       this.dashAngle = this.aim;
       this.dashHits.clear();
     }
@@ -440,14 +442,14 @@ export class Combat {
     if (input.honk && this.pulse <= 0) this.honk(room, player);
     if (input.volley && this.cleared >= 6 && this.quills <= 0) {
       const aim = this.nearest(room, player, 8);
-      this.quills = 2.4;
+      this.quills = cooldowns.quills;
       for (const turn of [-0.24,0,0.24]) {
         room.shots.push({ pos: { ...player }, angle: aim + turn, friendly: true, turns: false, life: 1.1, speed: 8 });
       }
     }
     if (input.strike && this.cooldown <= 0 && this.dash <= 0) {
       this.strike(room, player);
-      this.cooldown = 0.34;
+      this.cooldown = cooldowns.cooldown;
     }
     for (const foe of room.foes) {
       if (foe.hp > 0 && this.health && !this.won) this.enemyStep(room, foe, player, dt, footprint);

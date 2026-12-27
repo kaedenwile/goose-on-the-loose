@@ -6,6 +6,11 @@ Run `yarn dev` and open the local URL. The Summit Boar has dammed the river.
 Get water back to the pond before the brood hatches. Defeat the boar at the
 Summit or clear all four spillway battles marked on the map.
 
+On a phone, drag the left stick to move and aim. Hold Strike to repeat attacks
+while moving. Dash follows your aim, Honk reflects shots, and Volley unlocks
+after six clears. Tap Map to pause, check the routes or return to the title.
+You can rotate between portrait and landscape during a run.
+
 | Key | Action |
 | --- | --- |
 | Enter | Start or continue a run. Press N on the title screen for a fresh run. |

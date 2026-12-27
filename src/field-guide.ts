@@ -23,10 +23,20 @@ function panel(ctx: Context, x: number, y: number, w: number, h: number) {
   ctx.fillRect(x, y + 4, w, h - 8);
 }
 
-export function opening(ctx: Context, saved: boolean) {
+export function opening(ctx: Context, saved: boolean, touch = false) {
   const w = ctx.canvas.width, h = ctx.canvas.height;
   ctx.save();
   const scale = Math.max(w / 416, h / 234);
+  if (touch && h > w) {
+    // Keep the dam, mountain and goose in view above the portrait title.
+    const zoom = Math.max(w / 270, h * .54 / 234);
+    ctx.fillStyle = "#131729";
+    ctx.fillRect(0,0,w,h);
+    ctx.drawImage(atlas, ...frames.headwaters, Math.min(0, Math.round(w/2 - 284*zoom)), 0,
+      Math.ceil(416*zoom), Math.ceil(234*zoom));
+    ctx.restore();
+    return;
+  }
   const x = Math.round(w - 416 * scale), y = Math.round((h - scale * 234) / 2);
   ctx.drawImage(atlas, ...frames.headwaters, x, y, Math.ceil(scale * 416), Math.ceil(scale * 234));
   const shade = ctx.createLinearGradient(0, 0, w * 0.69, 0);
@@ -35,6 +45,7 @@ export function opening(ctx: Context, saved: boolean) {
   shade.addColorStop(1, "#191a3000");
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, w, h);
+  if (touch) { ctx.restore(); return; }
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const unit = Math.min(w / 1250, h / 730);
@@ -67,19 +78,7 @@ export function objective(f: Combat) {
   return "Summit Boar or 4 spillways";
 }
 
-export function fieldMap(ctx: Context, current: string, rooms: Record<string, Encounter>, visited: Set<string>, player: Point, f: Combat) {
-  const { width, height } = ctx.canvas;
-  ctx.fillStyle = "#131729ee";
-  ctx.fillRect(0, 0, width, height);
-  const scale = Math.min(1.32, (width-26)/1110, (height-24)/696);
-  ctx.save();
-  ctx.translate(Math.floor(width/2), Math.floor(height/2));
-  ctx.scale(scale, scale);
-  ctx.textAlign = "left";
-  line(ctx, "HEADWATERS", -535, -309, 27, gold);
-  line(ctx, "M / ESC   Return", 366, -309, 16, muted);
-  ctx.fillStyle = "#56627c";
-  ctx.fillRect(-535,-278,1070,2);
+export function drawGrid(ctx: Context, current: string, rooms: Record<string, Encounter>, visited: Set<string>, player: Point, f: Combat, compact = false) {
   const ids = Object.keys(locations);
   const cell = (id: string) => {
     const i = ids.indexOf(id);
@@ -122,10 +121,28 @@ export function fieldMap(ctx: Context, current: string, rooms: Record<string, En
       ctx.fillRect(left+player.x*z-5,top+player.y*z-5,10,10);
     }
     ctx.textAlign = "center";
-    if (locked) line(ctx, required(id) + " clears", x, y-10, 15);
+    if (locked) line(ctx, required(id) + " clears", x, y-10, compact ? 20 : 15);
     const marker = clear ? " ✓" : spillways[id] ? " ≈" : "";
-    line(ctx, locations[id]+marker,x,y+32,15, here ? gold : clear ? sea : locked ? muted : white);
+    const name = locations[id] + marker;
+    const size = compact ? Math.min(21, Math.floor(253 / name.length)) : 16;
+    line(ctx, name, x, y+32, size, here ? gold : clear ? sea : locked ? muted : white);
   }
+}
+
+export function fieldMap(ctx: Context, current: string, rooms: Record<string, Encounter>, visited: Set<string>, player: Point, f: Combat) {
+  const { width, height } = ctx.canvas;
+  ctx.fillStyle = "#131729ee";
+  ctx.fillRect(0, 0, width, height);
+  const scale = Math.min(1.32, (width-26)/1110, (height-24)/696);
+  ctx.save();
+  ctx.translate(Math.floor(width/2), Math.floor(height/2));
+  ctx.scale(scale, scale);
+  ctx.textAlign = "left";
+  line(ctx, "HEADWATERS", -535, -309, 27, gold);
+  line(ctx, "M / ESC   Return", 366, -309, 16, muted);
+  ctx.fillStyle = "#56627c";
+  ctx.fillRect(-535,-278,1070,2);
+  drawGrid(ctx, current, rooms, visited, player, f);
   ctx.textAlign = "left";
   const left = 198;
   line(ctx, "THE RIVER", left, -241, 19, gold);
@@ -150,13 +167,19 @@ export function fieldMap(ctx: Context, current: string, rooms: Record<string, En
   ctx.restore();
 }
 
-export function campaignHUD(ctx: Context, fight: Combat, room: Encounter, player: Point) {
-  const { width, height } = ctx.canvas;
+export function notice(fight: Combat, room: Encounter, player: Point) {
   const id = room.map.id;
   const tile = room.map.tileAt(player);
   const surface = tile.surface ? terrainNames[tile.surface] : "";
-  const compact = width < 760;
   const live = room.foes.length;
+  return fight.toast > 0 ? fight.message : spillways[id] && live ?
+    spillways[id]+" · defeat "+live+" to reopen the channel" : surface;
+}
+
+export function campaignHUD(ctx: Context, fight: Combat, room: Encounter, player: Point) {
+  const { width, height } = ctx.canvas;
+  const id = room.map.id;
+  const compact = width < 760;
   ctx.save();
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
@@ -176,8 +199,7 @@ export function campaignHUD(ctx: Context, fight: Combat, room: Encounter, player
     ctx.fillRect(30,121,Math.round(178 * Math.min(1,1-fight.quills/2.4)),3);
   }
   ctx.textAlign = "center";
-  const note = fight.toast > 0 ? fight.message : spillways[id] && live ?
-    spillways[id]+" · defeat "+live+" to reopen the channel" : surface;
+  const note = notice(fight, room, player);
   if (note && !fight.won && fight.health) {
     const size = Math.min(15, Math.floor((width - 68)/(note.length * .62)));
     const length = Math.round(note.length * size * .62 + 36);

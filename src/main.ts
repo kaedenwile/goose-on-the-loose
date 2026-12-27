@@ -1,3 +1,4 @@
+import { mobile } from "./touch.ts";
 import { opening } from "./field-guide.ts";
 import { locations, required, spillways } from "./world.ts";
 import './style.css';
@@ -27,6 +28,7 @@ let engaged = false;
 let last = 0;
 
 function releaseKeys() {
+  mobile.reset();
   held.clear();
   pressed.clear();
 }
@@ -37,10 +39,11 @@ window.addEventListener("keydown", ev => {
   held.add(ev.code);
 });
 window.addEventListener("keyup", ev => held.delete(ev.code));
-window.addEventListener("blur", () => {
+function suspend() {
   releaseKeys();
-  if (current && !fight.won && fight.health) overview = true;
-});
+  if (!title && current && !fight.won && fight.health) overview = true;
+}
+window.addEventListener("blur", suspend);
 
 let title = true;
 const checkpoint = "goose.low-water.v1";
@@ -87,7 +90,7 @@ function resume() {
 }
 
 canvas.addEventListener("pointerdown", (event) => {
-  if (!title) return;
+  if (!title || mobile.enabled) return;
   const bounds = canvas.getBoundingClientRect();
   const unit = Math.min(canvas.width / 1250, canvas.height / 730);
   const x = ((event.clientX - bounds.left) * canvas.width / bounds.width - Math.round(canvas.width * .078)) / unit;
@@ -162,7 +165,7 @@ function update(dt: number, time: number) {
     return;
   }
   if (!engaged) {
-    if (pressed.has("KeyM") || pressed.has("Escape") || (!pressed.size && !held.size)) return;
+    if (pressed.has("KeyM") || pressed.has("Escape") || (!pressed.size && !held.size && !mobile.moving())) return;
     engaged = true;
   }
   if (fight.freeze > 0) {
@@ -173,12 +176,14 @@ function update(dt: number, time: number) {
   const down = (a: string, b: string) => Number(held.has(a) || held.has(b));
   let x = down("KeyD", "ArrowRight") - down("KeyA", "ArrowLeft");
   let y = down("KeyS", "ArrowDown") - down("KeyW", "ArrowUp");
-  if (x && y) {
+  if (mobile.moving()) {
+    ({ x, y } = mobile.move);
+  } else if (x && y) {
     x *= Math.SQRT1_2;
     y *= Math.SQRT1_2;
   }
   const honk = pressed.has("KeyE") && fight.pulse <= 0;
-  const attack = held.has("Space") || pressed.has("Space");
+  const attack = held.has("Space") || mobile.held("Space") || pressed.has("Space");
   const dodge = pressed.has("ShiftLeft") || pressed.has("ShiftRight");
   const before = { ...player };
   const previous = fight.cleared;
@@ -214,8 +219,13 @@ function update(dt: number, time: number) {
 }
 
 function draw(time: number) {
+  if (mobile.enabled) {
+    const screen = title ? "intro" : fight.won || !fight.health ? "result" : overview ? "guide" : "playfield";
+    mobile.show(screen, !!saved, fight, current, rooms, visited, player);
+    if (screen === "guide" || screen === "result") return;
+  }
   if (title) {
-    opening(ctx, !!saved);
+    opening(ctx, !!saved, mobile.enabled);
     return;
   }
   const map = maps[current];
@@ -240,7 +250,7 @@ function draw(time: number) {
   }});
   drawBattle(ctx, rooms[current], fight, offset, player, layers, time);
   layers.sort((a, b) => a.y - b.y).forEach(layer => layer.draw());
-  drawHUD(ctx, current, rooms, fight, visited, overview, player);
+  if (!mobile.enabled) drawHUD(ctx, current, rooms, fight, visited, overview, player);
 }
 
 function loop(time: number) {
@@ -254,15 +264,21 @@ function loop(time: number) {
 
 function resize() {
   // Keep a full charge visible when the boss winds up, even on a laptop.
-  const zoom = Math.max(1, (current === "PEAK" ? 1160 : 700) / window.innerHeight,
-    (current === "PEAK" ? 1300 : 960) / window.innerWidth);
-  canvas.width = Math.round(window.innerWidth * zoom);
-  canvas.height = Math.round(window.innerHeight * zoom);
-  canvas.style.width = "100vw";
-  canvas.style.height = "100vh";
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  if (!width || !height) return;
+  const summit = current === "PEAK";
+  const zoom = mobile.enabled
+    ? Math.max((summit ? 900 : 680) / Math.min(width, height), Math.min(2, window.devicePixelRatio))
+    : Math.max(1, (summit ? 1160 : 700) / height, (summit ? 1300 : 960) / width);
+  canvas.width = Math.round(width * zoom);
+  canvas.height = Math.round(height * zoom);
   ctx.imageSmoothingEnabled = false;
 }
-window.addEventListener("resize", resize);
+window.addEventListener("resize", () => { mobile.reset(); resize(); });
+new ResizeObserver(resize).observe(canvas);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) suspend();
+});
 resize();
 
 async function start() {
@@ -272,6 +288,7 @@ async function start() {
     maps[id] = new GameMap(await response.text(), id);
   }));
   await atlasReady;
+  mobile.bind(pressed, resize);
   restart();
   requestAnimationFrame(loop);
 }

@@ -246,4 +246,53 @@ combatSprites()
 regionArt()
 wildlife()
 headwaters()
+// Touch controls use the same native pixels and palette as the game.
+const controls = {
+  wing: `..........k..
+.........kwk.
+......kkkwwk.
+....kkwwwwwk.
+..kkwwwwwwkk.
+.kwwwwwwkksk.
+kwwwwwkkssk..
+kwwwwwwwwk...
+.kwwwkkksk...
+..kkwsssk....
+....kkkk.....`,
+  rush: `kk....kk.....
+kwk...kwk....
+kwwk..kwwk...
+.kwwk..kwwk..
+..kwwk..kwwk.
+...kwwk..kwwk
+..kssk..kssk.
+.kssk..kssk..
+kssk..kssk...
+ksk...ksk....
+kk....kk.....`,
+  call: `...........w.
+....kkk..w..w
+...kwwwk..w.w
+...kwkwk..w..
+...kwwwkaaa..
+...kwwk.....w
+...kwwk..w..w
+.kkkwwk...w..
+kwwwwwk......
+.kssssk......
+..kkkk.......`,
+  chart: `....kk....kk.
+.kkkwwkkkkwwk
+kwwwsswwwwssk
+kwawsswwwwssk
+kwwwsswwawssk
+kwwwsswwwwssk
+kwwwsswwwwssk
+kwawsswwwwssk
+kwwwsskkkkssk
+.kkkkk....kk.`
+}
+for (const [name, drawing] of Object.entries(controls)) {
+  sprite(name, 13, 11, (_, stamp) => stamp(0, 0, drawing, {k:'212139',w:'fff4d4',s:'98b4ca',a:'ff923c'}))
+}
 save()
