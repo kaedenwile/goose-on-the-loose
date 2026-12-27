@@ -1,14 +1,14 @@
-SSSSSSSSS
-S1*fGrGvS
-SSSSLSGGT
-      SGS
-      HxT
+SSSSSSS3S
+SC*fGrGvS
+SGGSLSGGT
+1GSSSSSGS
+SSSSSSHxT
       SGS
       RGS
       SWS
-      S3S
+      SGS
       SSS
 
 ===
-1 - MAP1_1 @ 1,8
-3 - MAP1_3 @ 2,13
+1 - MAP1_1 @ 32,18
+3 - MAP1_3 @ 7,13

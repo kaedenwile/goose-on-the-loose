@@ -1,6 +1,7 @@
+import { waterways } from "./world.ts";
 import { frames } from "./park.ts";
 import { UNIT } from "./const.ts";
-import type { GameMap, Tile } from "./map.ts";
+import { DoorTile, type GameMap, type Tile } from "./map.ts";
 
 type Frame = keyof typeof frames;
 
@@ -67,6 +68,7 @@ function drawEdges(ctx: CanvasRenderingContext2D, map: GameMap, col: number, row
 
 export function drawGround(ctx: CanvasRenderingContext2D, map: GameMap, offset: Point, time: number, player: Point) {
   const layers: Layer[] = [];
+  const reef = waterways.has(map.id);
   function paint(name: Frame, x: number, y: number) {
     const [u, v, w, h] = frames[name];
     ctx.drawImage(atlas, u, v, w, h, x + (UNIT - w * scale) / 2, y + UNIT - h * scale, w * scale, h * scale);
@@ -105,6 +107,44 @@ export function drawGround(ctx: CanvasRenderingContext2D, map: GameMap, offset: 
       ctx.translate(x, y);
       drawEdges(ctx, map, col, row, terrain, seed);
       ctx.restore();
+      if (reef && terrain === "deep" && seed % 11 === 0) {
+        const glint = Math.sin(time/800 + seed);
+        ctx.fillStyle = "#62e8e1" + (glint > 0.2 ? "77" : "39");
+        ctx.fillRect(x+12,y+24,12,4);
+        ctx.fillRect(x+16,y+20,4,12);
+      }
+      if (terrain === "deep" && seed % 4 === 0) {
+        const drift = Math.floor(time/160 + seed) % 12;
+        ctx.fillStyle = "#8fcad57a";
+        ctx.fillRect(x + 14, y + 48 - drift*3, 5, 5);
+        ctx.fillRect(x + 24, y + 40 - drift*3, 3, 3);
+      }
+      if (reef && terrain === "stone" && map.tiles[row-1]?.[col]?.terrain !== "stone" && seed % 3 === 0) {
+        paint(("reef"+(seed >>> 7)%3) as Frame,x,y);
+      }
+      if (tile.current) {
+        // Stagger little forks of foam so the direction reads across a lane.
+        const sign = Math.sign(tile.current.x);
+        const rapid = Math.abs(tile.current.x) > 3;
+        ctx.fillStyle = rapid ? "#0c528b88" : "#175d982e";
+        ctx.fillRect(x, y, UNIT, UNIT);
+        // The foam travels one tile in the time it takes the current
+        // to carry a floating actor that far. Leave gaps between crests.
+        const flow = Math.floor(time * Math.abs(tile.current.x) * 16 / 1000);
+        const pulse = (flow + (seed & 31)) % (rapid ? 16 : 32);
+        if (pulse < 16) {
+          const head = x + (sign > 0 ? pulse : 15 - pulse) * scale;
+          const line = y + (4 + (seed >>> 5) % 8) * scale;
+          ctx.fillStyle = "#9ce3e9";
+          ctx.fillRect(head - sign * 4 * scale, line, sign * 4 * scale, scale);
+          ctx.fillRect(head - sign * 3 * scale, line - 2 * scale, scale, scale);
+          ctx.fillRect(head - sign * 2 * scale, line + 2 * scale, scale, scale);
+          ctx.fillStyle = "#e4fff3";
+          ctx.fillRect(head, line, scale, scale);
+          ctx.fillRect(head - sign * scale, line - scale, scale, scale);
+          ctx.fillRect(head - sign * scale, line + scale, scale, scale);
+        }
+      }
       if (tile.surface) {
         paint(regional(map, "patch"), x, y);
         if (tile.surface === "cinder" && (Math.floor(time / 240) + seed) % 5 === 0) {
@@ -119,9 +159,11 @@ export function drawGround(ctx: CanvasRenderingContext2D, map: GameMap, offset: 
       if (tall.has(prop)) {
         shadow(x, y, frames[prop][2] * scale * 0.85);
         layers.push({ y: row + 0.5, draw() {
-          if (row > player.y && row - player.y < 3.5 && Math.abs(col + 0.5 - player.x) < 1.8
-              && (prop === "oak" || prop === "maple")) ctx.globalAlpha = 0.48;
           const tree = prop === "oak" || prop === "maple";
+          const overGate = map.tiles[row - 1]?.[col] instanceof DoorTile;
+          const overPlayer = row > player.y && row - player.y < 3.5 && Math.abs(col + 0.5 - player.x) < 1.8;
+          if (tree && overGate) ctx.globalAlpha = 0.18;
+          else if (tree && overPlayer) ctx.globalAlpha = 0.48;
           paint(regional(map, tree && map.region !== "pond" ? "tree" : prop), x, y);
           ctx.globalAlpha = 1;
         }});

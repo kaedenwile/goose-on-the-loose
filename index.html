@@ -14,7 +14,7 @@
           <div class="eyebrow">Goose on the Loose</div>
           <h1>Low Water</h1>
           <p>The Summit Boar has dammed the headwaters. The pond is drying. When the eggs hatch, only deep water can keep the foxes at bay.</p>
-          <strong>Break the dam or open all four spillways.</strong>
+          <strong>Ring four bells, open four tributaries and break the dam.</strong>
           <div class="actions">
             <button data-key="Enter" id="play">Take flight</button>
             <button data-key="KeyN" id="fresh" hidden>New run</button>
@@ -23,20 +23,24 @@
       </section>
       <section id="playfield" hidden>
         <div id="status">
+          <div id="mill-name">Old Mill <span id="mill-dash">Shift · Dash</span><span id="mill-call">E · Use</span></div>
+          <div id="mill-actions"><button id="mill-retry" data-key="KeyR">Retry</button><button data-key="Escape">Exit</button></div>
           <div id="vitals">
             <div id="hearts"></div>
             <span id="place"></span>
           </div>
           <button data-key="KeyM"><canvas data-art="chart"></canvas> Map</button>
         </div>
+        <div id="mill-time"></div>
         <div id="notice" role="status"></div>
-        <div id="boar" hidden>Summit Boar<meter min="0" max="1"></meter></div>
+        <div id="boar" hidden><span>Summit Boar</span><meter min="0" max="1"></meter></div>
         <div id="pad">
           <div id="stick" role="group" aria-label="Drag to move and aim"><div id="knob"></div></div>
           <div class="moves">
             <button data-action="Space"><canvas data-art="wing"></canvas>Strike</button>
             <button data-action="ShiftLeft"><canvas data-art="rush"></canvas>Dash</button>
-            <button data-action="KeyE"><canvas data-art="call"></canvas>Honk</button>
+            <button data-action="KeyE"><canvas data-art="call"></canvas><span id="call-label">Use</span></button>
+            <button data-action="KeyF" hidden><canvas data-art="waveCrest"></canvas>Splash</button>
             <button data-action="KeyQ" hidden><canvas data-art="feather"></canvas>Volley</button>
           </div>
         </div>
@@ -49,10 +53,10 @@
           </div>
           <div>
             <strong id="goal"></strong>
-            <p>Defeat the Summit Boar or open the four spillways marked ≈.</p>
+            <p>Ring four crossing bells and open all four tributaries to reach the Summit Boar.</p>
             <p id="progress"></p>
             <div id="skills"></div>
-            <p class="tips">Violet shots track you. Honk to reflect them. Dash across embers.</p>
+            <p class="tips">Use opens chests and rings bells. Reflect lets Honk send shots back. Splash only works in water.</p>
             <div class="actions">
               <button data-key="KeyM">Resume</button>
               <button data-key="KeyN">Title screen</button>

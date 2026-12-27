@@ -6,6 +6,32 @@ const ink = {
   b:'486996', a:'80cdd3', p:'ab68b4', f:'f299cb', i:'d6f8ff', h:'ffffff',
 }
 const beasts = {
+  brood: `
+...........k..k..k...........
+.........kkekkoykokk.........
+........ktteettyyyykk........
+...kk..kttttooowwwwwkk.......
+..kigkktttoowwwabbbbak.......
+.katttkttowwaaaaaahhbak...kk.
+.kaattbtowwaaabbbbhkkak..kak.
+..ktttbbaaabbabbbbkkkakkkakk.
+.katttbbabbbbbbbbbbbaaaakk...
+.kigkkbbbabaaaabbwwwwwwk.....
+..kk..kbbawwwwwwwkkkkkk......
+.......kkwwwwkkkttok.........
+.........kkkk..kkkkk.........
+...........kk................
+..........kaak............... `,
+  fry: `
+.....kkk........
+.k..krrrkk......
+kakkoyyyookk....
+kbaaoyyohhrok...
+.kabboookkook...
+kakkbaawwwwk....
+kk..kkkkkkk.....
+.....kbbk.......
+......kk........`,
   wolf: `
 .......k.....k...............
 ......kmk...kmk...............
@@ -142,7 +168,7 @@ export function wildlife() {
             rect(width-i-3,wing+i,2,2,colors.m)
           }
         }
-        if (!['hawk','moth','crab','heron'].includes(name)) {
+        if (!['hawk','moth','crab','heron','brood','fry'].includes(name)) {
           const stride = name==='newt' ? 2 : 1
           for (const sign of [-1,1]) {
             const x = Math.floor(width*0.46) + sign * (Math.floor(width/5) + foot*stride)
@@ -156,6 +182,199 @@ export function wildlife() {
         if (name === 'heron' && foot) rect(10+foot*2,20,1,5,ink.o)
       })
     }
+  }
+  // Brass trim, an inset lock and a hinged lid read at field-map scale.
+  const brass = { k:"251c34", i:"402837", b:"8e4130", r:"c26432", a:"eb9935", g:"ffc34c", w:"fff5bb", t:"6dedcd" }
+  for (const open of [false,true]) {
+    sprite(open ? "cofferOpen" : "coffer", 18, 16, (_, stamp) => {
+      stamp(0,open ? 0 : 3, `
+..kkkkkkkkkkkkkk..
+.kaagwwgggggwggak.
+kgbkgkrrrrrrkgkbgk
+kgrkgkbbbbbbkgkrgk
+kgggwggggggggwgggk`, brass)
+      if (open) stamp(0,5,`
+kiiiiiiiiiiiiiiiik
+kibkkiiiiiiiikkbik
+kkbbbbiiiiibbbbkkk`,brass)
+      stamp(0,8,`
+kkkkkkkkkkkkkkkkkk
+krrkgkiiiiikkgkrrk
+kbrkgkbbbbbbkgkrbk
+kbbkgkiiiiibkgkbbk
+kibkakbbbbbbkakbik
+kgggagaaaaaagagggk
+.kkkkkkkkkkkkkkkk.
+..kkk........kkk..`, brass)
+      stamp(6,7, open ? 'kkkkkk kttttk .kkkk.' : 'kkkkkk kgwwgk kgkkgk .kaak. .kkkk.',brass)
+    })
+  }
+  // Reef caps alternate between branching coral, tube sponges and anemones.
+  const reef = { o:'d28a39', k:'212741', d:'263e60', s:'37718a', b:'67b9bf', w:'fff1ca', y:'ffd165', r:'be4054', p:'ff7c7e', f:'ffc29f', m:'8d5490', h:'f29fdf' }
+  const caps = [
+    `
+...........kk...
+....kk....kpfk..
+...kpfk..kkprk..
+.kkkprk.krkprk..
+kpfkprkkppkprkk.
+.krkprkpprrkkpfk
+.krppppprrkrppk.
+..krrpprkrrppk..
+....kprkkprrk...
+.kk.kprkprk.....
+ksbkkprpprk.kk..
+kssskrrprk.kbsk.
+dkssskrrkkkskskd
+ddksskkkssskksdd
+ssdkssssskkkssds
+kkkddddddddddkkk`,
+    `
+................
+.........kkk....
+.....kk.kwywk...
+....kyykkdddkkk.
+.kk.kddkyyykwwyk
+kywkkkkkyyokdddk
+kddkoyokyookkyyk
+kyykookkyooroyok
+koykookkoookoook
+kookrrkkoorkrrkk
+.krkrkkkorrkkksk
+dkkkbksskrrkksbd
+sdksksskbkkssksd
+ssdkkskkskssdssd
+dksskkdsskdksskd
+kkkddddddddddkkk`,
+    `
+....k.......k...
+....hh....kh....
+..kh.mm.khm..k..
+..hh.mh.hm..khk.
+.kmhkhmhmmkhmm..
+..kmhmmmmhmhkk..
+.kkkmmhhmmmkkhk.
+khmkkmywymkmmk..
+.kkmmkmykmhhkkk.
+kmhhmmkmkmmmhmmk
+.kkkmhkmkkmkmkk.
+dskkmmkhmkhkksbd
+skkdkkkkkkkssksd
+ssdkkskkskssdssd
+dksskkdsskdksskd
+kkkddddddddddkkk`
+  ]
+  caps.forEach((pattern,i)=>sprite("reef"+i,16,16,(_,stamp)=>stamp(0,0,pattern,reef)))
+  sprite("waveCrest", 16, 14, (_,stamp)=>stamp(0,0,`
+......kkkkk.....
+....kkiiiakk....
+...kihaakkak....
+..kihaak..kk....
+..kihak.....k...
+.kihaak....kik..
+.kihaakk...kk...
+kihaaaaakkkkaak.
+kiahbaaaaaiihaak
+kaabbbaiihhhiaak
+.kaaaaaaiaaaabk.
+..kkbbbaabbbkk..
+....kkkkkkkk....
+................`,ink))
+  sprite("brassKey",14,10,(_,stamp)=>stamp(0,0,`
+..kkkk........
+.kwwwgk.......
+kwggggkkkkkkkk
+kgakkgwwwwwwwk
+kgakkggggggggk
+kgggggkkkkgkgk
+.kgggk...kakak
+..kkk....kk.kk`,brass))
+  sprite("riverChart", 20, 17, (_, stamp) => stamp(0,0,`
+......kkk...........
+....kkwwwkk.....kkk.
+..kkwwwwwwwkk.kkwwk.
+kkwwggwwwwwwwkwwwgk.
+kwggggwbbwwwkwwwggk.
+kwgggggbbwbbkwggggkk
+kwggggggbbggkggrgrgk
+kwgrgrgggbbgkggrrrgk
+kwggrgggggbbkggrgrgk
+kwgrgrgggggkbbgggggk
+.kgggggggggkgbbbgggk
+.kgggggggggkgggbbggk
+.kggggkkgggkgggagggk
+.kggkk..kkgkggakkkak
+.kak......kkakk...kk
+.kk.........k.......`, { ...brass, b:"237cbb", r:"df4a37", w:"ffface", g:"f4be68" }))
+  sprite("riverPearl", 12, 15, (_, stamp) => stamp(0,0,`
+.....kk.....
+....kwwk....
+....kwwk....
+...kwwwtk...
+...kwwttk...
+..kwwttttk..
+.kwwtttttbk.
+.kwwtttttbk.
+kwtttttttbbk
+kwtttttttbbk
+ktttttttbbbk
+.ktttttbbbk.
+.ktttbbbbbk.
+..kbbbbbbk..
+...kkkkkk...`, { ...brass, b:"258ada" }))
+  sprite("sunEgg", 14, 18, (_, put) => put(0,0,`
+.....kkkk.....
+....kwwwwk....
+...kwwggwgk...
+..kwgwggggak..
+..kwwgggggak..
+.kwwgggggggak.
+.kwwgggggggak.
+kwgggggwgggaak
+kwggggwwwggaak
+kwgggggwgggaak
+kwggggggggaark
+kggggggggaaark
+.kggggggaaark.
+.kaggaaaaarrk.
+..kaaaaarrbk..
+...krrrrrbk...
+....kkkkkk....
+..............`,brass))
+  // The pike faces right. A sculling forked tail leads into a rigid,
+  // spotted back so the long snout still points down the charge lane.
+  for (let phase = 0; phase < 4; phase++) {
+    sprite('pike'+phase, 32, 17, (_, stamp) => {
+      const sweep = [0, 2, 0, -2][phase]
+      stamp(0, 3+sweep, `
+kk......
+kokk....
+korkkk..
+.korrkkk
+..krraik
+...kraak
+..krraik
+.korrkkk
+korkkk..
+kokk....
+kk......`,ink)
+      stamp(6, 0, `
+........kkk..............
+.......koorkk............
+......koyyoorkk..........
+......krrrkkrrk..........
+....kkkkkkkkkkkkkkk......
+..kkaaaaaiiiiaaaaaak.....
+.kbaibbaiabbbbaayykak....
+kkbabbabbbabbabhykkakkkk.
+kbbbaabbbabaabbkykkiaaaak
+kbbbbbbaabbbbbbbkkkkkkkkk
+.kbaaiiiwwwwiiaaakwkwkwk.
+..kkwwwwwwwwwwwwwkkkkkkk.
+....kkkkkroorkkkkkkkkkkk.
+.........koyk............
+..........kk.............`,ink)
+    })
   }
   // Remap the original three cycles at native resolution for veteran coats.
   const colorsByRank = [

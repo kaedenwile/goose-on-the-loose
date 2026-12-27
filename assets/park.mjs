@@ -77,26 +77,28 @@ for (const [name, art] of Object.entries(plants)) {
   }))
 }
 
-sprite('gate', 16, 24, (rect, stamp) => {
-  rect(0, 10, 16, 14, 'edbb73')
-  for (let j = 12; j < 24; j += 4) rect(0, j, 16, 1, 'd19259')
-  stamp(0, 0, `
+function arch(rect, stamp, down) {
+  const start = down ? 8 : 10
+  rect(0, start, 16, 14, 'edbb73')
+  for (let j = start + 2; j < start + 14; j += 4) rect(0, j, 16, 1, 'd19259')
+  stamp(0, down ? 9 : 0, `
 ..kkkkkkkkkkkk..
 .kllllllllllllk.
 klttrrrrrrrrrtbk
 krrbbbbbbbbbbbrk
 kbk..........kbk
 klk..........ktk
-ktk....ww....krk
-ktk...wllw...krk
-krk..wllllw..krk
-krk....ll....krk
-krk....ll....krk
+ktk..........krk
+ktk..........krk
+krk..........krk
+krk..........krk
+krk..........krk
 kbk..........kbk
 kbk..........kbk
 kbk..........kbk
 kkk..........kkk`, wood)
-})
+}
+sprite('gateUp', 16, 24, (rect, stamp) => arch(rect, stamp, false))
 
 sprite('sign', 16, 18, (_, stamp) => stamp(0, 0, `
 ......kkkk......
@@ -294,5 +296,62 @@ kwwwsskkkkssk
 }
 for (const [name, drawing] of Object.entries(controls)) {
   sprite(name, 13, 11, (_, stamp) => stamp(0, 0, drawing, {k:'212139',w:'fff4d4',s:'98b4ca',a:'ff923c'}))
+}
+
+sprite('gateDown', 16, 24, (rect, stamp) => arch(rect, stamp, true))
+
+// Recess the opening behind the posts and run the boards into the room.
+const sideGate = [
+  '...kkkkk........',
+  '..klllllk.......',
+  '.klttttrkk......',
+  'kltrrrrbkklkkkkk',
+  'ktbbbbbrkllttttk',
+  'krkkkrrbkrrrrrbk',
+  'kbknnkbrkkkkkkkk',
+  'kbknnkbktttltttl',
+  'kbknnkbkdddldddl',
+  'kbknnkbkdddsddds',
+  'kbknnkbkdddsddds',
+  'kbknnkbkdddsddds',
+  'kbknnkbkdddsddds',
+  'kbknnkbkdddsddds',
+  'kbknnkbkdddsddds',
+  'kbknnkbkdddsddds',
+  'kbknnkbkdddsddds',
+  'kkknnkbkdddsddds',
+  'kllkkklkkkklkkkk',
+  'kttllllltllllllk',
+  'krrtttttkrrtrrrk',
+  'kbbrrrrbkbbbbbbk',
+  'kbbbbbbrkkkkkkkk',
+  '.kkkkkkk........',
+]
+for (const side of ['Left', 'Right']) {
+  sprite('gate' + side, 16, 24, (_, stamp) => {
+    const rows = side === 'Left' ? sideGate : sideGate.map(row => [...row].reverse().join(''))
+    stamp(0, 0, rows.join(' '), { ...wood, n:'27233b', d:'edbb73', s:'d19259' })
+  })
+}
+
+let arrow = [
+  '...kk...',
+  '..kwwk..',
+  '.kwffwk.',
+  'kwffffwk',
+  'kkkffkkk',
+  '..kffk..',
+  '..kffk..',
+  '..kkkk..',
+]
+for (const direction of ['Up', 'Right', 'Down', 'Left']) {
+  for (const cleared of [false, true]) {
+    sprite((cleared ? 'clearArrow' : 'arrow') + direction, 8, 8, (_, stamp) => {
+      stamp(0, 0, arrow.join(' '), cleared
+        ? { k:'143e38', w:'adffaf', f:'35e979' }
+        : { k:wood.k, w:wood.w, f:wood.l })
+    })
+  }
+  arrow = arrow.map((_, i) => arrow.map(row => row[i]).reverse().join(''))
 }
 save()

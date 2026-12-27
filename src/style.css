@@ -75,17 +75,32 @@ strong { color: var(--gold); }
   font-size: clamp(12px, 3.5vw, 16px);
 }
 .sheet { width: min(100%, 53vh); }
+#guide .sheet > div:last-child {
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 8px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding-bottom: 6px;
+}
+#guide .actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: 8px;
+  background: #14172a;
+  padding: 5px 0;
+}
+#guide .actions button { padding: 0 6px; }
 #chart { width: 100%; margin: 10px auto 14px; }
 #guide p { margin: 6px 0 10px; }
 #progress, .ready { color: var(--sea); }
-#skills { white-space: pre; color: #bac3cf; line-height: 1.7; }
+#skills { white-space: pre-wrap; color: #bac3cf; line-height: 1.48; }
 .tips { color: #d1bfff; }
 #result { flex-direction: column; gap: 18px; text-align: center; }
 #result canvas { width: 112px; }
 #result p { max-width: 34em; }
 #result button { min-width: 180px; }
 #playfield {
-  --size: clamp(54px, min(17.5vw, 20vh), 86px);
+  --size: clamp(49px, min(15.5vw, 19vh), 84px);
   pointer-events: none;
   text-shadow: 1px 2px #131729;
 }
@@ -212,6 +227,8 @@ meter::-webkit-meter-optimum-value { background: #ff554b; }
   h1 { font-size: clamp(36px, 14vh, 80px); }
   .actions { margin-top: 14px; }
   #guide { font-size: clamp(11px, 3.15vh, 15px); }
+  #guide #skills { line-height: 1.42; }
+  #guide .tips { display: none; }
   .sheet { display: grid; width: auto; grid-template-columns: min(46vw, 107vh) min(40vw, 390px); gap: 3vw; align-items: center; }
   #chart { margin-bottom: 0; }
   #boar { top: var(--top); }
@@ -225,6 +242,7 @@ meter::-webkit-meter-optimum-value { background: #ff554b; }
   .story { font-size: 12px; }
   h1 { font-size: 42px; }
   .sheet { width: min(100%, 50vh); }
+  #guide .sheet > div:last-child { max-height: 46dvh; }
   #guide .eyebrow, #guide .tips { display: none; }
   #guide .actions { margin-top: 8px; }
 }
@@ -239,3 +257,54 @@ meter::-webkit-meter-optimum-value { background: #ff554b; }
   #result { gap: 10px; }
   #result canvas { width: 70px; }
 }
+
+#mill-name, #mill-actions, .mill #vitals, .practice #status [data-key="KeyM"],
+.mill [data-action="KeyQ"], .mill [data-action="Space"] { display: none; }
+.mill #mill-name, .mill #mill-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  background: #15192de8;
+  border-radius: 6px;
+  pointer-events: auto;
+}
+.mill #mill-name { color: var(--gold); margin-right: auto; }
+#mill-name span { display: none; color: var(--sea); font-size: 12px; }
+#mill-name .waiting { opacity: .42; }
+#mill-time { display: none; }
+.mill #mill-time:not(:empty) {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: calc(var(--top) + 50px);
+  transform: translateX(-50%);
+  font-size: 14px;
+  color: var(--sea);
+  background: #15192df0;
+  padding: 6px 12px;
+  border-radius: 5px;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+.mill #mill-actions button { padding: 6px 9px; min-height: 38px; }
+.mill #mill-actions { gap: 6px; padding: 4px 6px; margin-right: 6px; }
+.mill #notice { font-size: clamp(12px, 1.4vw, 16px); text-wrap: balance; }
+@media (pointer: fine) and (hover: hover) {
+  .mill #pad { display: none; }
+  .mill #mill-name span { display: inline; }
+  .mill #notice { top: auto; bottom: 18px; max-width: 90%; }
+}
+
+
+@media (min-width: 960px) {
+  .mill #mill-time:not(:empty) { top: calc(var(--top) + 7px); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .mill #mill-time:not(:empty) { top: var(--top); }
+}
+
+.moves:has([data-action="KeyF"]:not([hidden])) { width: calc(var(--size) * 3.5); }
+.moves:has([data-action="KeyF"]:not([hidden])) [data-action="KeyQ"] { left: 70%; }
+.moves [data-action="KeyF"] { left: 36%; top: 0; --accent: #83deff; }
+.mill [data-action="KeyF"] { display: none; }

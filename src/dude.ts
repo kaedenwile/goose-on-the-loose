@@ -47,7 +47,7 @@ export class Dude {
     }, {
       x: this.action.speed * Math.cos(this.action.direction),
       y: this.action.speed * Math.sin(this.action.direction),
-    })
+    }, undefined, "land")
     const distance = Math.hypot(newPos.x - this.position.x - 0.5, newPos.y - this.position.y - 0.5);
     this.stride += distance;
     this.moving = distance > 0.0001;
